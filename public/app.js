@@ -3619,6 +3619,19 @@ function bindUi() {
     if (state.tutorial) placeTutorial();
   }, true);
   document.getElementById("btn-new").addEventListener("click", () => requestNewGame());
+  const menuBtn = document.getElementById("btn-menu");
+  const gameMenu = document.getElementById("game-menu");
+  menuBtn?.addEventListener("click", () => {
+    const open = gameMenu.classList.toggle("hidden") === false;
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  gameMenu?.addEventListener("click", (event) => {
+    const targetId = event.target.closest("[data-menu-target]")?.dataset.menuTarget;
+    if (!targetId) return;
+    document.getElementById(targetId)?.click();
+    gameMenu.classList.add("hidden");
+    menuBtn?.setAttribute("aria-expanded", "false");
+  });
   document.getElementById("btn-setup").addEventListener("click", enterEditor);
   document.getElementById("btn-setup-clear").addEventListener("click", () => {
     if (!state.editing) return;

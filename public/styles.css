@@ -67,6 +67,13 @@ html, body {
 .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
 .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.menu-btn, .game-menu { display: none; }
+.game-menu {
+  width: 100%;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.game-menu .btn { flex: 1 1 calc(50% - 8px); }
 
 .btn {
   border: 1px solid var(--line);
@@ -1562,7 +1569,15 @@ input[type="range"] { width: 100%; accent-color: var(--amber); }
   }
   .top-left, .top-actions { width: 100%; }
   .top-left { gap: 8px; }
-  .top-actions .btn { flex: 1 1 calc(33.33% - 8px); }
+  .top-actions {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr 1fr auto;
+    align-items: stretch;
+  }
+  .top-actions .btn { width: 100%; }
+  .game-action { display: none; }
+  .menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .game-menu:not(.hidden) { display: flex; }
   .brand h1 { font-size: 24px; }
   .layout { padding: 8px 10px 16px; }
   :root { --board: min(calc(100vw - 56px), 520px); }
