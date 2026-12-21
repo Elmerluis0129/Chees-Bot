@@ -5326,6 +5326,7 @@ function hideTutorialInvite() {
 }
 
 function maybeShowTutorialInvite() {
+  if (guestNoticeOpen()) return;
   let answer = tutorialSeen;
   if (!answer) {
     try { answer = localStorage.getItem(TUTORIAL_KEY) || ""; } catch { answer = ""; }
@@ -5473,6 +5474,11 @@ function setModalOpen(id, open) {
   document.getElementById(id)?.classList.toggle("hidden", !open);
 }
 
+function guestNoticeOpen() {
+  const notice = document.getElementById("guest-notice");
+  return !!notice && !notice.classList.contains("hidden");
+}
+
 function renderAccountUi() {
   const account = getAccount();
   const cloud = usesCloudStorage();
@@ -5515,6 +5521,7 @@ async function applyStoredSession(remote) {
   applyBoardColors();
   applySavedControls();
   renderAccountUi();
+  maybeShowTutorialInvite();
   await refreshSavedGames();
 }
 
@@ -5545,6 +5552,7 @@ function bindAccountUi() {
   document.getElementById("btn-guest-dismiss")?.addEventListener("click", () => {
     try { localStorage.setItem(GUEST_NOTICE_KEY, "1"); } catch { /* El aviso puede volver a mostrarse. */ }
     renderAccountUi();
+    maybeShowTutorialInvite();
   });
   document.getElementById("btn-auth-close")?.addEventListener("click", () => setModalOpen("auth-modal", false));
   document.getElementById("auth-tabs")?.addEventListener("click", (event) => {

@@ -1,5 +1,7 @@
--- Partidas, preferencias y ajustes de cada visitante.
--- Activa Authentication > Providers > Anonymous sign-ins antes de usar la app.
+-- Partidas, preferencias y ajustes de cada cuenta.
+-- El invitado no usa sesión anónima: sin cuenta, las partidas se guardan en el navegador.
+-- Deja desactivado Authentication > Providers > Anonymous sign-ins.
+-- Aplica también supabase/security.sql. Solo una cuenta real puede leer o escribir sus filas.
 
 create table if not exists public.games (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
