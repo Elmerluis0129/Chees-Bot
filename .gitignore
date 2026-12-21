@@ -1,0 +1,8 @@
+node_modules/
+.vercel
+.env
+.supabase-db-password.tmp
+data/*.json
+public/vendor/
+public/engine/
+supabase/.temp/

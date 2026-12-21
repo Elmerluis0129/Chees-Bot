@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CheesBot · Mesa de juego</title>
+  <link rel="stylesheet" href="styles.css?v=54" />
+</head>
+<body>
+  <div class="grain"></div>
+  <header class="topbar">
+    <div class="top-left">
+      <div class="brand">
+        <span class="brand-mark">◆</span>
+        <div>
+          <h1>CheesBot</h1>
+          <p id="engine-status">Conectando con el motor…</p>
+        </div>
+      </div>
+      <button type="button" id="btn-resign" class="btn">Rendirse</button>
+      <button type="button" id="btn-draw" class="btn">Tablas</button>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btn-new" class="btn primary">Nueva partida</button>
+      <button type="button" id="btn-setup" class="btn">Liberar piezas</button>
+      <button type="button" id="btn-undo" class="btn">Deshacer</button>
+      <button type="button" id="btn-hint" class="btn">Pista</button>
+      <button type="button" id="btn-settings" class="btn settings-btn" aria-label="Ajustes" title="Ajustes">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"></path>
+          <path d="M19.4 13.1v-2.2l-2-.4a6.7 6.7 0 0 0-.6-1.4l1.2-1.7-1.6-1.6-1.7 1.2a6.7 6.7 0 0 0-1.4-.6l-.4-2h-2.2l-.4 2a6.7 6.7 0 0 0-1.4.6L7.2 5.8 5.6 7.4l1.2 1.7a6.7 6.7 0 0 0-.6 1.4l-2 .4v2.2l2 .4c.1.5.3 1 .6 1.4l-1.2 1.7 1.6 1.6 1.7-1.2c.4.3.9.5 1.4.6l.4 2h2.2l.4-2c.5-.1 1-.3 1.4-.6l1.7 1.2 1.6-1.6-1.2-1.7c.3-.4.5-.9.6-1.4l2-.4z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="board-column">
+      <aside id="replay-card" class="replay-dock hidden">
+        <h2>Reproducción</h2>
+        <div class="replay-clocks">
+          <div><span>Blancas</span><strong id="replay-clock-w">0 s</strong></div>
+          <div><span>Negras</span><strong id="replay-clock-b">0 s</strong></div>
+        </div>
+        <p id="replay-status" class="level-label">La partida se reproducirá jugada a jugada.</p>
+        <p id="replay-quality" class="analysis-verdict"></p>
+        <p id="replay-why" class="analysis-why"></p>
+        <div class="move-progress">
+          <label for="replay-slider">Jugada <span id="replay-progress-label">0 / 0</span></label>
+          <input id="replay-slider" type="range" min="0" max="0" value="0" step="1" />
+        </div>
+        <div class="replay-controls">
+          <div class="replay-steps">
+            <button type="button" id="btn-replay-prev" class="btn" aria-label="Jugada anterior">←</button>
+            <button type="button" id="btn-replay-next" class="btn" aria-label="Jugada siguiente">→</button>
+          </div>
+          <button type="button" id="btn-replay-toggle" class="btn">Pausa</button>
+          <button type="button" id="btn-replay-restart" class="btn">Reiniciar</button>
+          <div class="replay-speeds">
+            <button type="button" class="btn" data-speed="1">x1</button>
+            <button type="button" class="btn" data-speed="2">x2</button>
+            <button type="button" class="btn" data-speed="4">x4</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="eval-wrap" title="Evaluación">
+        <div id="eval-label" class="eval-label">0.0</div>
+        <div class="eval-bar">
+          <div id="eval-fill" class="eval-fill"></div>
+        </div>
+      </div>
+
+      <div class="board-stage">
+        <div id="board" class="board" aria-label="Tablero de ajedrez"></div>
+        <svg id="hint-arrow" class="hint-arrow hidden" viewBox="0 0 8 8" aria-hidden="true">
+          <defs>
+            <filter id="hint-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="0.035" stdDeviation="0.045" flood-color="#1a1208" flood-opacity="0.45"></feDropShadow>
+            </filter>
+          </defs>
+          <path id="hint-shape" d=""></path>
+        </svg>
+        <svg id="user-arrows" class="user-arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+        <svg id="lesson-arrows" class="lesson-arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+        <div id="fx-banner" class="fx-banner hidden"></div>
+        <div id="thinking" class="thinking hidden">CheesBot está pensando…</div>
+        <div id="promo" class="promo hidden"></div>
+        <div id="resign" class="resign hidden">
+          <p>¿Qué lado se rinde?</p>
+          <div class="resign-choices">
+            <button type="button" data-resign="w">Blancas</button>
+            <button type="button" data-resign="b">Negras</button>
+          </div>
+          <button type="button" id="btn-resign-cancel" class="btn">Cancelar</button>
+        </div>
+        <div id="result" class="result hidden">
+          <p id="result-text"></p>
+          <button type="button" id="btn-rematch" class="btn primary">Jugar otra vez</button>
+        </div>
+      </div>
+
+      <div class="live-clocks" id="live-clocks">
+        <div><span>Blancas</span><strong id="live-clock-w">0 s</strong></div>
+        <div><span>Negras</span><strong id="live-clock-b">0 s</strong></div>
+      </div>
+
+      <div id="setup" class="setup hidden">
+        <p class="setup-help">Si falta una pieza, elige una de la reserva y pulsa la casilla. Hay una de cada tipo: rey, dama, torre, alfil, caballo y peón. Puedes poner varias del mismo tipo, salvo el rey.</p>
+        <p class="setup-reserve-title">Agregar piezas</p>
+        <div id="setup-palette" class="setup-palette"></div>
+        <div class="setup-row">
+          <span>Mueven</span>
+          <div class="segmented" id="setup-turn">
+            <button type="button" data-turn="w" class="active">Blancas</button>
+            <button type="button" data-turn="b">Negras</button>
+          </div>
+        </div>
+        <div class="setup-actions">
+          <button type="button" id="btn-setup-clear" class="btn">Vaciar tablero</button>
+          <button type="button" id="btn-setup-start" class="btn">Posición inicial</button>
+          <button type="button" id="btn-setup-play" class="btn primary">Jugar desde aquí</button>
+          <button type="button" id="btn-setup-cancel" class="btn">Cancelar</button>
+        </div>
+        <p id="setup-status" class="save-status"></p>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card" id="game-card">
+        <h2>Partida</h2>
+        <div class="choice-row">
+          <span>Modo</span>
+          <div class="segmented" id="mode-picker">
+            <button type="button" data-mode="play" class="active">Contra la máquina</button>
+            <button type="button" data-mode="help">Me ayuda</button>
+            <button type="button" data-mode="analysis">Analizar</button>
+            <button type="button" data-mode="mates">Mates</button>
+          </div>
+        </div>
+        <div class="choice-row">
+          <span id="side-caption">Juegas con</span>
+          <div class="segmented" id="side-picker">
+            <button type="button" data-side="w" class="active">Blancas</button>
+            <button type="button" data-side="b">Negras</button>
+          </div>
+        </div>
+        <div class="sides-box" id="sides-box">
+          <div>
+            <span id="player-side-caption">Tú</span>
+            <strong id="player-side-label">Blancas</strong>
+          </div>
+          <div>
+            <span id="engine-side-caption">Máquina</span>
+            <strong id="engine-side-label">Negras</strong>
+          </div>
+        </div>
+        <div class="choice-row difficulty-row">
+          <span>Dificultad</span>
+          <div class="segmented" id="level-picker">
+            <button type="button" data-level="easy">Fácil</button>
+            <button type="button" data-level="medium" class="active">Medio</button>
+            <button type="button" data-level="hard">Difícil</button>
+            <button type="button" data-level="max">Máximo</button>
+          </div>
+        </div>
+        <p id="level-label" class="level-label">Medio · el motor piensa con más cuidado</p>
+        <div class="choice-row hidden" id="rival-hint-row">
+          <span>Pista del rival</span>
+          <button type="button" id="btn-rival-hint" class="btn">Desactivada</button>
+        </div>
+        <p id="rival-hint-note" class="level-label hidden">La flecha marca la mejor jugada del rival. Puedes mover otra pieza.</p>
+        <p id="opening-label" class="level-label"></p>
+        <div id="mate-panel" class="mate-panel hidden">
+          <p id="mate-status" class="level-label"></p>
+          <div class="mate-nav">
+            <button type="button" id="btn-prev-mate" class="btn">Anterior</button>
+            <button type="button" id="btn-next-mate" class="btn">Siguiente mate</button>
+          </div>
+          <button type="button" id="btn-explain-mate" class="btn primary">Explicar con flechas</button>
+          <div id="mate-lesson" class="mate-lesson hidden">
+            <p id="mate-lesson-kicker" class="mate-lesson-kicker"></p>
+            <p id="mate-lesson-text"></p>
+            <div class="mate-nav">
+              <button type="button" id="btn-lesson-prev" class="btn">Paso anterior</button>
+              <button type="button" id="btn-lesson-next" class="btn primary">Paso siguiente</button>
+            </div>
+            <button type="button" id="btn-lesson-close" class="btn">Cerrar explicación</button>
+          </div>
+          <div id="mate-list" class="mate-list"></div>
+        </div>
+        <p id="turn-label" class="turn-label">Mueven las blancas</p>
+      </section>
+
+      <section class="card">
+        <h2>Búsqueda</h2>
+        <dl class="stats">
+          <div><dt>Eval</dt><dd id="stat-eval">—</dd></div>
+          <div><dt>Prof.</dt><dd id="stat-depth">—</dd></div>
+          <div><dt>Nodos</dt><dd id="stat-nodes">—</dd></div>
+          <div><dt>NPS</dt><dd id="stat-nps">—</dd></div>
+        </dl>
+        <p id="pv-line" class="pv-line">La línea principal aparecerá aquí.</p>
+        <div class="captured">
+          <div>
+            <span>Capturas de blancas <strong id="material-w" class="material"></strong></span>
+            <div id="captured-w" class="captured-row"></div>
+          </div>
+          <div>
+            <span>Capturas de negras <strong id="material-b" class="material"></strong></span>
+            <div id="captured-b" class="captured-row"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card grow">
+        <h2>Jugadas</h2>
+        <p id="review-label" class="review-label hidden"></p>
+        <button type="button" id="btn-live" class="btn hidden">Volver a la partida</button>
+        <button type="button" id="btn-clear-marks" class="btn">Borrar marcas</button>
+        <div id="move-progress" class="move-progress hidden">
+          <label for="move-slider">Jugada <span id="move-progress-label">0 / 0</span></label>
+          <input id="move-slider" type="range" min="0" max="0" value="0" step="1" />
+        </div>
+        <ol id="move-list" class="move-list"></ol>
+        <label class="comment-box">Comentario de la jugada
+          <textarea id="move-comment" rows="2" placeholder="Escribe una nota para la jugada seleccionada"></textarea>
+        </label>
+      </section>
+
+      <section class="card" id="save-card">
+        <h2>Guardar</h2>
+        <div class="save-actions">
+          <button type="button" id="btn-copy-pgn" class="btn">Copiar PGN</button>
+          <button type="button" id="btn-download-pgn" class="btn">Descargar PGN</button>
+        </div>
+        <button type="button" id="btn-load-fen" class="btn">Cargar</button>
+        <div id="fen-panel" class="fen-panel hidden">
+          <div class="fen-panel-head">
+            <label class="fen-label" for="fen-input">Pegar FEN o PGN</label>
+            <button type="button" id="btn-fen-close" class="fen-close" aria-label="Cerrar">↑</button>
+          </div>
+          <textarea id="fen-input" rows="4" spellcheck="false" placeholder="Pega un FEN o un PGN, por ejemplo 1. e4 e5 2. Nf3 Nc6 3. Bb5"></textarea>
+        </div>
+        <p id="save-status" class="save-status"></p>
+        <p class="fen-label">Partidas anteriores</p>
+        <button type="button" id="btn-replay" class="btn hidden">Reproducir partida</button>
+        <button type="button" id="btn-continue-game" class="btn hidden">Seguir partida</button>
+        <input id="saved-search" class="saved-search" type="search" placeholder="Buscar por nombre, resultado o fecha" />
+        <div class="saved-toolbar">
+          <button type="button" id="btn-export-games" class="btn">Exportar todas</button>
+          <button type="button" id="btn-import-games" class="btn">Importar</button>
+          <button type="button" id="btn-delete-all" class="btn">Borrar todas</button>
+        </div>
+        <input id="import-games-file" type="file" accept=".pgn,application/x-chess-pgn,text/plain" hidden />
+        <div id="saved-games" class="saved-games"></div>
+        <div id="stats-box" class="stats-box"></div>
+        <div id="confirm" class="confirm hidden">
+          <p id="confirm-text">¿Empezar una partida nueva?</p>
+          <p id="confirm-countdown" class="confirm-countdown hidden"></p>
+          <div class="confirm-actions">
+            <button type="button" id="btn-confirm-yes" class="btn primary">Continuar</button>
+            <button type="button" id="btn-confirm-no" class="btn">Cancelar</button>
+          </div>
+        </div>
+        <div id="name-prompt" class="name-prompt hidden">
+          <div class="name-card">
+            <p>Nombre de la partida</p>
+            <input id="name-input" type="text" maxlength="40" placeholder="Por ejemplo, final de peones" />
+            <div class="confirm-actions">
+              <button type="button" id="btn-name-save" class="btn primary">Guardar</button>
+              <button type="button" id="btn-name-cancel" class="btn">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card hidden" id="analysis-card">
+        <h2>Análisis</h2>
+        <p id="analysis-status" class="level-label">Mueve las piezas de ambos bandos. CheesBot dirá si cada jugada fue la mejor, media o de las peores.</p>
+        <p id="analysis-verdict" class="analysis-verdict"></p>
+        <p id="analysis-why" class="analysis-why"></p>
+        <p id="analysis-summary" class="analysis-summary"></p>
+      </section>
+    </aside>
+  </main>
+
+  <div id="settings-panel" class="settings-panel hidden">
+    <div class="settings-card">
+      <div class="settings-head">
+        <h2>Ajustes</h2>
+        <button type="button" id="btn-settings-close" class="btn">Cerrar</button>
+      </div>
+
+      <section class="settings-section">
+        <h3>Mesa</h3>
+        <p>Elige los colores de las casillas o intercámbialos.</p>
+        <div class="theme-row" id="board-themes">
+          <button type="button" class="btn" data-theme="clasico">Clásico</button>
+          <button type="button" class="btn" data-theme="madera">Madera</button>
+          <button type="button" class="btn" data-theme="azul">Azul</button>
+          <button type="button" class="btn" data-theme="verde">Verde</button>
+        </div>
+        <label class="color-row">Casillas claras <input id="color-light" type="color" value="#f6f1e6" /></label>
+        <label class="color-row">Casillas oscuras <input id="color-dark" type="color" value="#3f4d47" /></label>
+        <button type="button" id="btn-swap-squares" class="btn">Intercambiar casillas</button>
+        <p>Estilo de piezas</p>
+        <div class="theme-row" id="piece-styles">
+          <button type="button" class="btn" data-piece-style="fantasy">Fantasía</button>
+          <button type="button" class="btn" data-piece-style="symbols">Símbolos</button>
+          <button type="button" class="btn" data-piece-style="contrast">Contraste</button>
+          <button type="button" class="btn" data-piece-style="flat">Planas</button>
+          <button type="button" class="btn" data-piece-style="wood">Madera</button>
+        </div>
+        <button type="button" id="btn-coords" class="btn">Ocultar coordenadas</button>
+      </section>
+
+      <section class="settings-section">
+        <h3>Tablero</h3>
+        <button type="button" id="btn-flip" class="btn">Girar</button>
+      </section>
+
+      <section class="settings-section">
+        <h3>Tiempo</h3>
+        <div class="theme-row" id="time-controls">
+          <button type="button" class="btn" data-time="0">Sin reloj</button>
+          <button type="button" class="btn" data-time="3">3 min</button>
+          <button type="button" class="btn" data-time="5">5 min</button>
+          <button type="button" class="btn" data-time="10">10 min</button>
+          <button type="button" class="btn" data-time="15">15 min</button>
+        </div>
+        <p>Incremento</p>
+        <div class="theme-row" id="increment-controls">
+          <button type="button" class="btn" data-increment="0">Sin incremento</button>
+          <button type="button" class="btn" data-increment="2">+2 s</button>
+          <button type="button" class="btn" data-increment="3">+3 s</button>
+          <button type="button" class="btn" data-increment="5">+5 s</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Sonido</h3>
+        <button type="button" id="btn-sound" class="btn">Sonido</button>
+        <label class="color-row">Volumen <input id="sound-volume" type="range" min="0" max="100" value="70" /></label>
+        <label class="color-row">Movimiento
+          <select id="sound-move">
+            <option value="suave">Suave</option>
+            <option value="madera">Madera</option>
+            <option value="grave">Grave</option>
+            <option value="cristal">Cristal</option>
+            <option value="eco">Eco</option>
+          </select>
+        </label>
+        <label class="color-row">Jaque
+          <select id="sound-check">
+            <option value="alerta">Alerta</option>
+            <option value="campana">Campana</option>
+            <option value="corto">Corto</option>
+            <option value="sirena">Sirena</option>
+            <option value="doble">Doble</option>
+          </select>
+        </label>
+        <label class="color-row">Mate
+          <select id="sound-mate">
+            <option value="fanfarria">Fanfarria</option>
+            <option value="grave">Grave</option>
+            <option value="corto">Corto</option>
+            <option value="organo">Órgano</option>
+            <option value="suave">Suave</option>
+          </select>
+        </label>
+        <label class="color-row">Giro
+          <select id="sound-flip">
+            <option value="suave">Suave</option>
+            <option value="clic">Clic</option>
+            <option value="grave">Grave</option>
+            <option value="golpe">Golpe</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="settings-section">
+        <h3>Aspecto</h3>
+        <button type="button" id="btn-theme" class="btn">Tema claro</button>
+        <p>Partidas guardadas</p>
+        <div class="theme-row" id="save-limits">
+          <button type="button" class="btn" data-limit="10">10</button>
+          <button type="button" class="btn" data-limit="20">20</button>
+          <button type="button" class="btn" data-limit="50">50</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Ayuda</h3>
+        <button type="button" id="btn-tutorial" class="btn">Tutorial</button>
+      </section>
+    </div>
+  </div>
+
+  <div id="tutorial-invite" class="tutorial-invite hidden">
+    <div class="tutorial-card">
+      <p class="tutorial-kicker">Tutorial</p>
+      <h2>¿Quieres un recorrido paso a paso?</h2>
+      <p>Te enseño la mesa poco a poco: jugar, pedir pistas, analizar, guardar y reproducir. Puedes cancelarlo al entrar o en cualquier paso.</p>
+      <div class="tutorial-actions">
+        <button type="button" id="btn-tutorial-skip" class="btn">Ahora no</button>
+        <button type="button" id="btn-tutorial-start" class="btn primary">Empezar tutorial</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tutorial" class="tutorial hidden" aria-live="polite">
+    <div class="tutorial-shade" data-shade="top"></div>
+    <div class="tutorial-shade" data-shade="left"></div>
+    <div class="tutorial-shade" data-shade="right"></div>
+    <div class="tutorial-shade" data-shade="bottom"></div>
+    <div id="tutorial-hole" class="tutorial-hole hidden"></div>
+    <div id="tutorial-card" class="tutorial-card">
+      <p class="tutorial-kicker">Tutorial</p>
+      <h2 id="tutorial-title"></h2>
+      <p id="tutorial-text"></p>
+      <p id="tutorial-hint" class="tutorial-hint hidden"></p>
+      <div class="tutorial-progress">
+        <span id="tutorial-progress"></span>
+        <div class="tutorial-bar"><i id="tutorial-bar-fill"></i></div>
+      </div>
+      <div class="tutorial-actions">
+        <button type="button" id="btn-tutorial-cancel" class="btn">Cancelar</button>
+        <button type="button" id="btn-tutorial-prev" class="btn">Anterior</button>
+        <button type="button" id="btn-tutorial-next" class="btn primary">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-credit">Desarrollado por: Ing. Elmer Saint-Hilaire</footer>
+
+  <script type="module" src="app.js?v=79"></script>
+</body>
+</html>
