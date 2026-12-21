@@ -1,4 +1,17 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
+import { SUPABASE_URL as FALLBACK_URL, SUPABASE_ANON_KEY as FALLBACK_KEY } from "./supabase-config.js";
+
+let SUPABASE_URL = FALLBACK_URL;
+let SUPABASE_ANON_KEY = FALLBACK_KEY;
+
+try {
+  const runtime = await import("./supabase-runtime.js");
+  if (runtime.SUPABASE_URL && runtime.SUPABASE_ANON_KEY) {
+    SUPABASE_URL = runtime.SUPABASE_URL;
+    SUPABASE_ANON_KEY = runtime.SUPABASE_ANON_KEY;
+  }
+} catch {
+  // Sin archivo local, se usan las variables vacías del repositorio.
+}
 import { apiFetch as localApiFetch, readBrowserGames, readBrowserPrefs } from "./local-api.js";
 
 const SETTINGS_KEY = "cheesbot-settings";

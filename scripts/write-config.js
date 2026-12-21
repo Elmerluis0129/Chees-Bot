@@ -20,7 +20,7 @@ function readEnvFile() {
 const fileEnv = readEnvFile();
 const url = process.env.SUPABASE_URL || fileEnv.SUPABASE_URL || "";
 const key = process.env.SUPABASE_ANON_KEY || fileEnv.SUPABASE_ANON_KEY || "";
-const target = path.join(root, "public", "supabase-config.js");
+const target = path.join(root, "public", "supabase-runtime.js");
 
 fs.writeFileSync(
   target,

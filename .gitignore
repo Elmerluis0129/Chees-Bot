@@ -5,4 +5,5 @@ node_modules/
 data/*.json
 public/vendor/
 public/engine/
+public/supabase-runtime.js
 supabase/.temp/
