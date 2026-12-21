@@ -2,6 +2,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "framework": null,
+  "rewrites": [
+    { "source": "/privacidad", "destination": "/privacidad.html" },
+    { "source": "/terminos", "destination": "/terminos.html" }
+  ],
   "headers": [
     {
       "source": "/engine/(.*)",

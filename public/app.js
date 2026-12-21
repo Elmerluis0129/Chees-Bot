@@ -3,7 +3,18 @@ import { pieceMarkup, setPieceStyle } from "./pieces.js";
 import { openingName } from "./openings.js";
 import { MATE_GROUPS, MATE_PUZZLES } from "./mates.js";
 import { createBrowserEngine, usesBrowserEngine } from "./engine-bridge.js";
-import { apiFetch, initStore, saveTutorialSeen, saveUserSettings } from "./store.js";
+import {
+  apiFetch,
+  getAccount,
+  initStore,
+  saveTutorialSeen,
+  saveUserSettings,
+  signInWithEmail,
+  signInWithGoogle,
+  signOutAccount,
+  signUpWithEmail,
+  usesCloudStorage,
+} from "./store.js";
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const PIECE_ORDER = ["q", "r", "b", "n", "p"];
@@ -3421,6 +3432,11 @@ function applySavedControls() {
   if (mateSelect) mateSelect.value = state.soundMate;
   if (flipSelect) flipSelect.value = state.soundFlip;
   document.body.classList.toggle("light-theme", state.lightTheme);
+  const logoSrc = state.lightTheme ? "ES-claro.svg" : "ES-oscuro.svg";
+  const brandLogo = document.getElementById("brand-logo");
+  const favicon = document.getElementById("favicon");
+  if (brandLogo) brandLogo.src = logoSrc;
+  if (favicon) favicon.href = logoSrc;
   const themeBtn = document.getElementById("btn-theme");
   if (themeBtn) themeBtn.textContent = state.lightTheme ? "Tema oscuro" : "Tema claro";
   for (const btn of document.querySelectorAll("#save-limits [data-limit]")) {
@@ -5438,6 +5454,134 @@ function placeTutorial() {
   card.style.top = `${chosen.top}px`;
 }
 
+const GUEST_NOTICE_KEY = "cheesbot-guest-notice";
+
+function setModalOpen(id, open) {
+  document.getElementById(id)?.classList.toggle("hidden", !open);
+}
+
+function renderAccountUi() {
+  const account = getAccount();
+  const cloud = usesCloudStorage();
+  const accountBtn = document.getElementById("btn-account");
+  const status = document.getElementById("settings-account-status");
+  const authStatus = document.getElementById("auth-status");
+  const logoutBtn = document.getElementById("btn-auth-logout");
+  const settingsAccountBtn = document.getElementById("btn-settings-account");
+  const settingsLogoutBtn = document.getElementById("btn-settings-logout");
+  const form = document.getElementById("auth-form");
+  const googleBtn = document.getElementById("btn-google");
+  const tabs = document.getElementById("auth-tabs");
+  if (accountBtn) accountBtn.textContent = account ? "Mi cuenta" : "Cuenta";
+  if (status) {
+    status.textContent = cloud
+      ? `Sesión iniciada${account?.email ? " como " + account.email : ""}. Tus partidas y ajustes se guardan en la base de datos.`
+      : "Estás jugando sin cuenta. Lo que guardes queda en este navegador.";
+  }
+  if (authStatus) {
+    authStatus.textContent = cloud
+      ? `Sesión iniciada${account?.email ? " como " + account.email : ""}.`
+      : "Inicia sesión para guardar partidas y ajustes en la base de datos.";
+  }
+  logoutBtn?.classList.toggle("hidden", !cloud);
+  settingsAccountBtn?.classList.toggle("hidden", cloud);
+  settingsLogoutBtn?.classList.toggle("hidden", !cloud);
+  form?.classList.toggle("hidden", cloud);
+  googleBtn?.classList.toggle("hidden", cloud);
+  tabs?.classList.toggle("hidden", cloud);
+
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(GUEST_NOTICE_KEY) === "1"; } catch { dismissed = false; }
+  document.getElementById("guest-notice")?.classList.toggle("hidden", cloud || dismissed);
+}
+
+async function applyStoredSession(remote) {
+  loadBoardSettings(remote?.settings);
+  if (remote?.maxGames) state.maxGames = remote.maxGames;
+  tutorialSeen = remote?.tutorialSeen || "";
+  applyBoardColors();
+  applySavedControls();
+  renderAccountUi();
+  await refreshSavedGames();
+}
+
+function setAuthTab(tab) {
+  const signup = tab === "signup";
+  for (const btn of document.querySelectorAll("#auth-tabs [data-auth-tab]")) {
+    btn.classList.toggle("active", btn.dataset.authTab === tab);
+  }
+  document.getElementById("auth-title").textContent = signup ? "Crear cuenta" : "Entrar";
+  document.getElementById("btn-auth-submit").textContent = signup ? "Crear cuenta" : "Entrar";
+  document.getElementById("auth-terms-row")?.classList.toggle("hidden", !signup);
+  document.getElementById("auth-password").autocomplete = signup ? "new-password" : "current-password";
+  document.getElementById("auth-error").textContent = "";
+  document.getElementById("auth-form").dataset.mode = signup ? "signup" : "login";
+}
+
+function bindAccountUi() {
+  const openAuth = () => {
+    setAuthTab("login");
+    setModalOpen("auth-modal", true);
+  };
+  document.getElementById("btn-account")?.addEventListener("click", openAuth);
+  document.getElementById("btn-settings-account")?.addEventListener("click", openAuth);
+  document.getElementById("btn-guest-account")?.addEventListener("click", () => {
+    setAuthTab("signup");
+    setModalOpen("auth-modal", true);
+  });
+  document.getElementById("btn-guest-dismiss")?.addEventListener("click", () => {
+    try { localStorage.setItem(GUEST_NOTICE_KEY, "1"); } catch { /* El aviso puede volver a mostrarse. */ }
+    renderAccountUi();
+  });
+  document.getElementById("btn-auth-close")?.addEventListener("click", () => setModalOpen("auth-modal", false));
+  document.getElementById("auth-tabs")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-auth-tab]");
+    if (btn) setAuthTab(btn.dataset.authTab);
+  });
+  const openTerms = () => setModalOpen("terms-modal", true);
+  document.getElementById("btn-open-terms")?.addEventListener("click", openTerms);
+  document.getElementById("btn-auth-terms")?.addEventListener("click", openTerms);
+  document.getElementById("btn-terms-close")?.addEventListener("click", () => setModalOpen("terms-modal", false));
+  document.getElementById("btn-google")?.addEventListener("click", async () => {
+    const errorEl = document.getElementById("auth-error");
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      errorEl.textContent = error.message || "No se pudo entrar con Google.";
+    }
+  });
+  const closeSession = async () => {
+    const remote = await signOutAccount();
+    await applyStoredSession(remote);
+    setModalOpen("auth-modal", false);
+  };
+  document.getElementById("btn-auth-logout")?.addEventListener("click", closeSession);
+  document.getElementById("btn-settings-logout")?.addEventListener("click", closeSession);
+  document.getElementById("auth-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const errorEl = document.getElementById("auth-error");
+    const email = document.getElementById("auth-email").value;
+    const password = document.getElementById("auth-password").value;
+    const signup = document.getElementById("auth-form").dataset.mode === "signup";
+    errorEl.textContent = "";
+    if (signup && !document.getElementById("auth-accept-terms").checked) {
+      errorEl.textContent = "Debes aceptar los términos y condiciones.";
+      return;
+    }
+    try {
+      const result = signup ? await signUpWithEmail(email, password) : await signInWithEmail(email, password);
+      if (result.pendingConfirmation) {
+        errorEl.textContent = "Revisa tu correo para confirmar la cuenta antes de entrar.";
+        return;
+      }
+      await applyStoredSession(result);
+      setModalOpen("auth-modal", false);
+    } catch (error) {
+      errorEl.textContent = error.message || "No se pudo completar el acceso.";
+    }
+  });
+}
+
 async function boot() {
   const remote = await initStore();
   loadBoardSettings(remote?.settings);
@@ -5446,6 +5590,8 @@ async function boot() {
   applyBoardColors();
   applySavedControls();
   bindUi();
+  bindAccountUi();
+  renderAccountUi();
   updateSideUi();
   render();
   connect();

@@ -105,6 +105,10 @@ export function readBrowserPrefs() {
   return { maxGames: readMaxGames() };
 }
 
+export function browserApiFetch(path, options = {}) {
+  return localResponse(path, options);
+}
+
 export async function apiFetch(path, options = {}) {
   try {
     const response = await fetch(path, options);

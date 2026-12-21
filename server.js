@@ -170,7 +170,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const relative = url === "/" ? "/index.html" : url;
+  const relative = url === "/" ? "/index.html" : url === "/privacidad" ? "/privacidad.html" : url === "/terminos" ? "/terminos.html" : url;
   const filePath = path.normalize(path.join(PUBLIC, relative));
   if (!filePath.startsWith(PUBLIC)) {
     res.writeHead(403);

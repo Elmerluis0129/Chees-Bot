@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CheesBot · Mesa de juego</title>
-  <link rel="stylesheet" href="styles.css?v=54" />
+  <link rel="icon" id="favicon" href="ES-oscuro.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css?v=62" />
 </head>
 <body>
   <div class="grain"></div>
   <header class="topbar">
     <div class="top-left">
       <div class="brand">
-        <span class="brand-mark">◆</span>
+        <img class="brand-mark" id="brand-logo" src="ES-oscuro.svg" alt="" />
         <div>
           <h1>CheesBot</h1>
           <p id="engine-status">Conectando con el motor…</p>
@@ -25,6 +26,7 @@
       <button type="button" id="btn-setup" class="btn">Liberar piezas</button>
       <button type="button" id="btn-undo" class="btn">Deshacer</button>
       <button type="button" id="btn-hint" class="btn">Pista</button>
+      <button type="button" id="btn-account" class="btn">Cuenta</button>
       <button type="button" id="btn-settings" class="btn settings-btn" aria-label="Ajustes" title="Ajustes">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"></path>
@@ -33,6 +35,14 @@
       </button>
     </div>
   </header>
+
+  <div id="guest-notice" class="guest-notice hidden">
+    <p>Sin cuenta, tus partidas y ajustes se guardan solo en este navegador. Si borras sus datos o usas otro equipo, no vas a recuperarlos. Crea una cuenta si quieres guardarlos en la base de datos.</p>
+    <div class="guest-notice-actions">
+      <button type="button" id="btn-guest-account" class="btn primary">Crear cuenta</button>
+      <button type="button" id="btn-guest-dismiss" class="btn">Seguir sin cuenta</button>
+    </div>
+  </div>
 
   <main class="layout">
     <section class="board-column">
@@ -293,6 +303,14 @@
       </div>
 
       <section class="settings-section">
+        <h3>Cuenta</h3>
+        <p id="settings-account-status">Estás jugando sin cuenta. Lo que guardes queda en este navegador.</p>
+        <button type="button" id="btn-settings-account" class="btn">Iniciar sesión o registrarte</button>
+        <button type="button" id="btn-settings-logout" class="btn hidden">Cerrar sesión</button>
+        <button type="button" id="btn-open-terms" class="btn">Términos y condiciones</button>
+      </section>
+
+      <section class="settings-section">
         <h3>Mesa</h3>
         <p>Elige los colores de las casillas o intercámbialos.</p>
         <div class="theme-row" id="board-themes">
@@ -432,8 +450,80 @@
     </div>
   </div>
 
-  <footer class="site-credit">Desarrollado por: Ing. Elmer Saint-Hilaire</footer>
+  <div id="auth-modal" class="auth-modal hidden">
+    <div class="auth-card">
+      <div class="settings-head">
+        <h2 id="auth-title">Cuenta</h2>
+        <button type="button" id="btn-auth-close" class="btn">Cerrar</button>
+      </div>
+      <p id="auth-status">Inicia sesión para guardar partidas y ajustes en la base de datos.</p>
+      <div class="theme-row" id="auth-tabs">
+        <button type="button" class="btn active" data-auth-tab="login">Entrar</button>
+        <button type="button" class="btn" data-auth-tab="signup">Crear cuenta</button>
+      </div>
+      <form id="auth-form" class="auth-form">
+        <label>Correo <input id="auth-email" type="email" autocomplete="username" maxlength="120" required /></label>
+        <label>Contraseña <input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="72" required /></label>
+        <div id="auth-terms-row" class="auth-check hidden">
+          <label class="auth-check-label" for="auth-accept-terms">
+            <input id="auth-accept-terms" type="checkbox" />
+            <span class="auth-check-box" aria-hidden="true"></span>
+            <span>Acepto las condiciones y la política de privacidad</span>
+          </label>
+          <button type="button" id="btn-auth-terms" class="linkish">Leer</button>
+        </div>
+        <p id="auth-error" class="auth-error"></p>
+        <button type="submit" id="btn-auth-submit" class="btn primary">Entrar</button>
+      </form>
+      <button type="button" id="btn-google" class="btn">Continuar con Google</button>
+      <button type="button" id="btn-auth-logout" class="btn hidden">Cerrar sesión</button>
+    </div>
+  </div>
 
-  <script type="module" src="app.js?v=80"></script>
+  <div id="terms-modal" class="auth-modal hidden">
+    <div class="auth-card terms-card">
+      <div class="settings-head">
+        <h2>Términos y condiciones</h2>
+        <button type="button" id="btn-terms-close" class="btn">Cerrar</button>
+      </div>
+      <div class="terms-body">
+        <p>CheesBot es una mesa de ajedrez desarrollada por Ing. Elmer Saint-Hilaire. Puedes usarla sin crear una cuenta. Al usarla, crear una cuenta o entrar con Google, aceptas estas condiciones y la <a href="/privacidad">política de privacidad</a>.</p>
+        <h3>Uso permitido</h3>
+        <p>CheesBot sirve para jugar, analizar partidas y practicar mates. El servicio se ofrece de forma gratuita y puede cambiar, pausarse o dejar de estar disponible. No hay garantía de funcionamiento continuo ni de que el análisis del motor sea perfecto.</p>
+        <h3>Uso prohibido</h3>
+        <p>No está permitido intentar entrar a cuentas ajenas, alterar la base de datos, saturar el servicio, automatizar el acceso de forma abusiva, ni usar la página para dañar a otras personas o a la propia aplicación. El responsable puede suspender o cerrar una cuenta que incumpla estas condiciones.</p>
+        <h3>Guardado sin cuenta</h3>
+        <p>Si no inicias sesión, las partidas, el límite de guardado, los ajustes del tablero y el aviso del tutorial se quedan solo en este navegador. Esa información no se envía a la base de datos. Si borras los datos del sitio, cambias de navegador o usas otro equipo, no se recupera. El responsable no puede restaurar datos que solo existían en tu navegador.</p>
+        <h3>Cuentas</h3>
+        <p>Puedes crear una cuenta con correo y contraseña, o entrar con Google. Debes dar un correo al que tengas acceso y mantener la contraseña en secreto. Eres responsable de lo que ocurra en tu cuenta. Con la sesión iniciada, tus partidas y ajustes se guardan en la base de datos y quedan asociados solo a tu cuenta.</p>
+        <h3>Datos que se guardan</h3>
+        <p>Con cuenta se guardan el correo, las partidas, los comentarios, los ajustes y la fecha de guardado. No se pide nombre legal, teléfono ni datos de pago. No vendemos esos datos ni los usamos para publicidad. Los proveedores técnicos que hacen funcionar el servicio, como el alojamiento y la base de datos, pueden tratarlos solo para prestar CheesBot.</p>
+        <h3>Almacenamiento y cookies</h3>
+        <p>La página usa el almacenamiento local del navegador para recordar ajustes, el aviso de invitado y, si inicias sesión, el testigo de la sesión. No usamos cookies de publicidad.</p>
+        <h3>Seguridad</h3>
+        <p>Las contraseñas se gestionan en el servicio de cuentas y no se guardan en esta página. El acceso a la base de datos exige una sesión válida. Cada cuenta solo puede leer y modificar sus propias filas. Las consultas no arman SQL con texto escrito por el usuario. Las sesiones sin cuenta real no pueden escribir en la base de datos. Ningún sistema es infalible: si detectas un acceso indebido, cambia la contraseña y cierra las sesiones abiertas.</p>
+        <h3>Google</h3>
+        <p>Si entras con Google, Google confirma tu identidad y CheesBot recibe el correo necesario para abrir tu cuenta. El uso de Google también se rige por las condiciones de Google. No publicamos tu lista de partidas.</p>
+        <h3>Contenido y propiedad</h3>
+        <p>El diseño, el nombre CheesBot y el funcionamiento de la página pertenecen a su responsable. Las partidas que guardas siguen siendo tuyas. No puedes copiar la página para presentarla como tuya ni retirar los avisos de autoría.</p>
+        <h3>Responsabilidad</h3>
+        <p>CheesBot se ofrece tal como está. En la medida permitida, el responsable no responde por pérdida de partidas, interrupciones, errores del motor, decisiones tomadas a partir de un análisis, ni daños indirectos derivados del uso de la página. Si una norma no permite excluir alguna responsabilidad, esa exclusión no se aplica.</p>
+        <h3>Privacidad</h3>
+        <p>El detalle de los datos, incluido el acceso con Google, está en la <a href="/privacidad">política de privacidad</a>.</p>
+        <h3>Cambios y cierre</h3>
+        <p>Estas condiciones pueden actualizarse. La versión vigente es la publicada en esta página y en las <a href="/terminos">condiciones de servicio</a>. Puedes dejar de usar el servicio cuando quieras. Para pedir la eliminación de los datos de tu cuenta, escribe a <a href="mailto:elmersainthilarerojo@gmail.com">elmersainthilarerojo@gmail.com</a>.</p>
+        <h3>Responsable</h3>
+        <p>El responsable de CheesBot es Ing. Elmer Saint-Hilaire. Estas condiciones se interpretan según la ley aplicable a ese responsable.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-credit">
+    <span>Desarrollado por: Ing. Elmer Saint-Hilaire</span>
+    <a href="/terminos">Condiciones de servicio</a>
+    <a href="/privacidad">Política de privacidad</a>
+  </footer>
+
+  <script type="module" src="app.js?v=88"></script>
 </body>
 </html>
